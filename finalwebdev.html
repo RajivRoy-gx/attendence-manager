@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Attendance Recorder</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #2c5364);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    width: 420px;
+    padding: 20px;
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    background: rgba(255,255,255,0.08);
+    box-shadow: 0 0 30px rgba(0,255,255,0.4);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.top-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+input, button {
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+}
+
+input[type="text"] {
+    flex: 1;
+}
+
+button {
+    cursor: pointer;
+    background: linear-gradient(45deg, #00f2fe, #4facfe);
+    color: white;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    background: rgba(255,255,255,0.15);
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.status {
+    padding: 5px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.present {
+    background: #00ffcc;
+    color: black;
+}
+
+.absent {
+    background: #ff4d6d;
+}
+
+.summary {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.export {
+    width: 100%;
+    margin-top: 10px;
+    background: linear-gradient(45deg, #ff512f, #dd2476);
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>&#128512; Attendance Recorder</h2>
+
+    <input type="date" id="datePicker">
+
+    <div class="top-bar">
+        <input type="text" id="name" placeholder="Student name">
+        <button onclick="addStudent()">Add</button>
+    </div>
+
+    <ul id="list"></ul>
+
+    <div class="summary" id="summary"></div>
+
+    <button class="export" onclick="exportCSV()">Export CSV</button>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("attendanceData")) || {};
+
+const list = document.getElementById("list");
+const summary = document.getElementById("summary");
+const datePicker = document.getElementById("datePicker");
+
+const today = new Date().toISOString().split('T')[0];
+datePicker.value = today;
+
+function getCurrentList() {
+    const date = datePicker.value;
+    if (!data[date]) data[date] = [];
+    return data[date];
+}
+
+function save() {
+    localStorage.setItem("attendanceData", JSON.stringify(data));
+}
+
+function render() {
+    const students = getCurrentList();
+    list.innerHTML = "";
+
+    let present = 0, absent = 0;
+
+    students.forEach((s, i) => {
+        if (s.status === "Present") present++;
+        else absent++;
+
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+            <span>${s.name}</span>
+            <span class="status ${s.status.toLowerCase()}" onclick="toggle(${i})">
+                ${s.status}
+            </span>
+        `;
+
+        list.appendChild(li);
+    });
+
+    summary.innerText = `Present: ${present} | Absent: ${absent}`;
+}
+
+function addStudent() {
+    const name = document.getElementById("name").value.trim();
+    if (!name) return;
+
+    getCurrentList().push({ name, status: "Present" });
+    document.getElementById("name").value = "";
+
+    save();
+    render();
+}
+
+function toggle(i) {
+    const list = getCurrentList();
+    list[i].status = list[i].status === "Present" ? "Absent" : "Present";
+    save();
+    render();
+}
+
+function exportCSV() {
+    let csv = "Date,Name,Status\n";
+
+    for (let date in data) {
+        data[date].forEach(s => {
+            csv += `${date},${s.name},${s.status}\n`;
+        });
+    }
+
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "attendance.csv";
+    a.click();
+}
+
+datePicker.addEventListener("change", render);
+
+render();
+</script>
+
+</body>
+</html>
